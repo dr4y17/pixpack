@@ -1,0 +1,8 @@
+out/
+tests/work/
+third_party/dl/
+third_party/src/
+third_party/build/
+third_party/prefix/
+*.ini
+*.log
