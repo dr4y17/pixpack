@@ -8,7 +8,7 @@ One `PixPack.exe`, **~2.5 MB**: no installer, no runtime, no archive window to d
 
 [Русский](README.ru.md) · English
 
-<img src="docs/main_en.png" alt="PixPack main window" width="600">
+<img src="docs/demo.gif" alt="PixPack demo" width="860">
 
 </div>
 
@@ -40,7 +40,7 @@ Click a type chip to turn it on or off, **+** adds your own (iso, jar, apk…). 
 
 **BUILD ARCHIVE** opens a drop zone: drop files and folders in batches or one by one, remove extras with ×, pick ZIP or 7Z and the target folder.
 
-<img src="docs/pack_ru.png" alt="Build archive section" width="600">
+<img src="docs/pack_en.png" alt="Build archive section" width="600">
 
 - **Compression**: none / normal / maximum, with a live estimate of the output size.
 - **Automatic name** if you leave it empty: one item → its name; shared words in the names (`Report March 2026`, `Report May 2026` → `Report 2026`); a shared non-system folder; otherwise type and date (`Photos 2026-07-14 - 07-16`, `Screenshots 2026-12-13`).

@@ -341,7 +341,9 @@ static DWORD WINAPI est_thread(void *u) {
     }
     return 0;
 }
+static int demoMode;
 int plat_pack_estimate(int64_t *bytes) {
+    if (demoMode) { if (!NPK) return 0; *bytes = (int64_t)(A.packTotal * (A.packLevel == 0 ? 1.0 : A.packLevel <= 7 ? 0.64 : 0.57)); return 1; }
     int f = A.packFmt, l = A.packLevel;
     LONG g = estGen;
     *bytes = 0;
@@ -876,12 +878,101 @@ static int cli_shots(const wchar_t *dir) {
     return 0;
 }
 
+static uint32_t *demoCv;
+static int demoN;
+static void demo_blit(const uint32_t *src, int w, int h, int x, int y) {
+    for (int r = 0; r < h; r++) {
+        int yy = y + r; if (yy < 0 || yy >= 540) continue;
+        for (int c = 0; c < w; c++) { int xx = x + c; if (xx >= 0 && xx < 860) demoCv[yy * 860 + xx] = src[r * w + c]; }
+    }
+}
+static void demo_desk(int tileHot) {
+    g_init(demoCv, 860, 540);
+    g_fill(0, 0, 860, 540, 0x07090E);
+    for (int y = 0; y < 540; y += 22) g_fill(0, y, 860, 1, 0x10141C);
+    for (int x = 0; x < 860; x += 22) g_fill(x, 0, 1, 540, 0x10141C);
+    static const wchar_t *nm[3] = {L"Vacation 2026.7z", L"Project files.zip", L"Music.rar"};
+    for (int i = 0; i < 3; i++) {
+        int x = 36, y = 40 + i * 96;
+        if (i == 0 && tileHot) { g_fill(x - 8, y - 6, 112, 84, 0x1E2A44); g_rect(x - 8, y - 6, 112, 84, 1, 0x4A6AA8); }
+        g_icon(x + 30, y + 4, &IC_ZIP, 4, 0xC8B48A);
+        g_textc(x + 48, y + 58, nm[i], 1, 0xE0E0E0);
+        (void)0;
+    }
+    g_fill(0, 516, 860, 24, 0x0F121A);
+}
+static void demo_frame(const wchar_t *dir) {
+    wchar_t n[32]; swprintf(n, 32, L"f_%04d", demoN++);
+    save_bmp(dir, n, demoCv, 860, 540);
+}
+static int cli_demo(const wchar_t *dir) {
+    fb_make(&fbMain, WIN_W, WIN_H); fb_make(&fbJob, PW_W, PW_H);
+    demoCv = malloc(860 * 540 * 4); demoMode = 1;
+    A.lang = 1; A.firstDone = 1; A.sound = 0;
+    ext_load(L".lzh;.lha;.taz", L".iso;.jar");
+    for (int i = 0; i < NX; i++) X[i].ok = X[i].on;
+    A.nOn = 0; A.nOk = 0; for (int i = 0; i < NX; i++) { A.nOn += X[i].on; A.nOk += X[i].on && X[i].ok; }
+    A.pol = POL_OURS;
+    ui_init();
+    double t = 10, dt = 1.0 / 15;
+    for (int f = 0; f < 36; f++, t += dt) {
+        g_init(fbMain.px, WIN_W, WIN_H); ui_frame(t, dt);
+        demo_desk(0); demo_blit(fbMain.px, WIN_W, WIN_H, 210, 10); demo_frame(dir);
+    }
+    for (int f = 0; f < 12; f++) { demo_desk(f >= 4); demo_frame(dir); }
+    memset((void *)&J, 0, sizeof J);
+    J.kind = JOB_EXTRACT; J.state = PS_RUN; J.t0 = t; J.tEnd = 0;
+    wcscpy(J.title, L"Vacation 2026.7z");
+    static const wchar_t *files[] = {L"Vacation 2026/Beach/IMG_20260714_183012.jpg", L"Vacation 2026/Beach/IMG_20260714_183544.jpg", L"Vacation 2026/Video/sunset.mp4", L"Vacation 2026/Hotel/IMG_20260716_090210.jpg"};
+    for (int f = 0; f < 45; f++, t += dt) {
+        J.frac = f / 44.0; J.files = f * 3; J.bytes = (uint64_t)(J.frac * 734003200.0);
+        wcscpy(J.cur, files[(f / 12) % 4]);
+        g_init(fbJob.px, PW_W, PW_H); pw_frame(t, dt);
+        demo_desk(1); demo_blit(fbJob.px, PW_W, PW_H, 860 - PW_W - 16, 516 - PW_H - 12); demo_frame(dir);
+    }
+    J.state = PS_DONE; J.frac = 1; J.files = 132; J.bytes = 734003200ull; J.tEnd = t;
+    wcscpy(J.result, L"D:\\Downloads\\Vacation 2026");
+    for (int f = 0; f < 30; f++, t += dt) {
+        g_init(fbJob.px, PW_W, PW_H); pw_frame(t, dt);
+        demo_desk(1); demo_blit(fbJob.px, PW_W, PW_H, 860 - PW_W - 16, 516 - PW_H - 12); demo_frame(dir);
+    }
+    static const wchar_t *fake[] = {L"D:\\Photos\\Vacation 2026", L"D:\\Photos\\IMG_20260714_183012.jpg", L"D:\\Photos\\IMG_20260714_183544.jpg", L"D:\\Photos\\sunset over the sea.mp4", L"D:\\Photos\\notes.txt"};
+    A.packOpen = 1; NPK = 0;
+    A.packTotal = 51851835; A.packPending = 0; wcscpy(A.packDir, L"D:\\Photos"); wcscpy(A.packAuto, L"Photos 14-16.07.2026");
+    A.packName[0] = 0; A.packBusy = 0; A.packFmt = 0; A.packLevel = 0;
+    memset((void *)&J, 0, sizeof J);
+    ui_init();
+    for (int f = 0; f < 60; f++, t += dt) {
+        if (f == 10 || f == 14 || f == 18 || f == 22 || f == 26) { int i = (f - 10) / 4; wcscpy(PK[i].path, fake[i]); PK[i].dir = i == 0; PK[i].size = i == 4 ? -1 : (int64_t)(i + 1) * 3456789; PK[i].id = i; NPK++; }
+        A.packLevel = f < 34 ? 0 : f < 46 ? 6 : 9;
+        g_init(fbMain.px, WIN_W, WIN_H); ui_frame(t, dt);
+        demo_desk(0); demo_blit(fbMain.px, WIN_W, WIN_H, 210, 10); demo_frame(dir);
+    }
+    A.packBusy = 1; J.kind = JOB_ZIP; J.state = PS_RUN; J.t0 = t;
+    for (int f = 0; f < 30; f++, t += dt) {
+        J.frac = f / 29.0;
+        g_init(fbMain.px, WIN_W, WIN_H); ui_frame(t, dt);
+        demo_desk(0); demo_blit(fbMain.px, WIN_W, WIN_H, 210, 10); demo_frame(dir);
+    }
+    A.packBusy = 0; NPK = 0; A.packOpen = 0;
+    J.state = PS_DONE; J.frac = 1; J.files = 5; J.bytes = 51851835; J.tEnd = t;
+    wcscpy(J.title, L"Photos 14-16.07.2026.zip"); wcscpy(J.result, L"D:\\Photos\\Photos 14-16.07.2026.zip");
+    for (int f = 0; f < 36; f++, t += dt) {
+        g_init(fbJob.px, PW_W, PW_H); pw_frame(t, dt);
+        g_init(fbMain.px, WIN_W, WIN_H); ui_frame(t, dt);
+        demo_desk(0); demo_blit(fbMain.px, WIN_W, WIN_H, 210, 10); demo_blit(fbJob.px, PW_W, PW_H, 860 - PW_W - 16, 516 - PW_H - 12); demo_frame(dir);
+    }
+    cprint(L"demo %d frames\r\n", demoN);
+    return 0;
+}
+
 static int cli(int argc, wchar_t **argv) {
     cli_attach();
     const wchar_t *c = argv[1];
     if (!wcscmp(c, L"--register")) { int ok = assoc_register(exePath); assoc_zipmenu(exePath, 1); A.firstDone = 1; plat_save_settings(); cprint(L"register %ls\r\n", ok ? L"ok" : L"partial"); return !ok; }
     if (!wcscmp(c, L"--unregister")) { assoc_unregister(); assoc_zipmenu(exePath, 0); A.firstDone = 0; plat_save_settings(); cprint(L"unregister ok\r\n"); return 0; }
     if (!wcscmp(c, L"--shots") && argc > 2) return cli_shots(argv[2]);
+    if (!wcscmp(c, L"--demo") && argc > 2) return cli_demo(argv[2]);
     if (!wcscmp(c, L"--check")) {
         int n = assoc_check(exePath), on = 0;
         for (int i = 0; i < NX; i++) { on += X[i].on; cprint(L"%ls %ls%ls\r\n", X[i].e, X[i].on ? L"" : L"off ", X[i].ok ? L"pixpack" : L"other"); }
